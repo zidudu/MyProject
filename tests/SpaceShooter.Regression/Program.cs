@@ -227,6 +227,22 @@ internal static class Program
             monster.InitializeMonster();Check(body.isKinematic&&nav.enabled,"reinitialize navigation");Near(body.mass,30,"restore configured mass");
             TestRuntime.Advance(2.1f);Check(!monster.IsDead,"cancel old explosion timer");
         });
+        Case("movement uses raw input for instant full speed", () => {
+            Manager();var p=Player();Call(p,"OnCollisionEnter",Contact(Component<Collider>("floor"),Vector3.up));
+            Input.Axes["Vertical"]=.2f;Input.RawAxes["Vertical"]=1;Call(p,"Update");Call(p,"FixedUpdate");
+            Near(p.GetComponent<Rigidbody>().velocity.z,p.moveSpeed,"first frame reaches walk speed");
+        });
+        Case("mouse spike is ignored for the first frames only", () => {
+            Manager();var p=Player();Input.Axes["Mouse X"]=50;
+            for(int i=0;i<3;i++){Call(p,"Update");Near(p.r,0,"warmup frame "+i+" ignores mouse");}
+            Call(p,"Update");Near(p.r,50,"mouse works after warmup");
+        });
+        Case("player rigidbody interpolates without overriding scene choice", () => {
+            var p=Player();Check(p.GetComponent<Rigidbody>().interpolation==RigidbodyInterpolation.Interpolate,"interpolation enabled");
+            Reset();var go=new GameObject("player2"){tag="PLAYER",layer=8};var body=go.AddComponent<Rigidbody>();
+            body.interpolation=RigidbodyInterpolation.Extrapolate;go.AddComponent<CapsuleCollider>();go.AddComponent<Animation>();
+            Call(go.AddComponent<PlayerCtrl>(),"Awake");Check(body.interpolation==RigidbodyInterpolation.Extrapolate,"scene setting kept");
+        });
         int failed=0;
         foreach(var test in Cases)
         {

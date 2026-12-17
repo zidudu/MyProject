@@ -217,20 +217,24 @@ namespace UnityEngine
         public static readonly HashSet<KeyCode> Held = new HashSet<KeyCode>(), Down = new HashSet<KeyCode>();
         public static readonly HashSet<int> MouseDown = new HashSet<int>();
         public static readonly Dictionary<string,float> Axes = new Dictionary<string,float>();
+        // 실제 Unity처럼 스무딩된 GetAxis와 즉시값 GetAxisRaw를 따로 지정할 수 있습니다.
+        public static readonly Dictionary<string,float> RawAxes = new Dictionary<string,float>();
         public static bool GetKey(KeyCode k) => Held.Contains(k); public static bool GetKeyDown(KeyCode k) => Down.Contains(k);
         public static bool GetKeyUp(KeyCode k) => false; public static bool GetMouseButtonDown(int b) => MouseDown.Contains(b);
         public static bool GetMouseButton(int b) => MouseDown.Contains(b);
         public static float GetAxis(string name) => Axes.TryGetValue(name, out float f) ? f : 0;
-        public static float GetAxisRaw(string name) => GetAxis(name);
-        public static void Clear() { Held.Clear(); Down.Clear(); MouseDown.Clear(); Axes.Clear(); }
+        public static float GetAxisRaw(string name) => RawAxes.TryGetValue(name, out float f) ? f : GetAxis(name);
+        public static void Clear() { Held.Clear(); Down.Clear(); MouseDown.Clear(); Axes.Clear(); RawAxes.Clear(); }
     }
     public static class Random { public static int Range(int min, int max) => min; public static float Range(float min, float max) => min; }
     [Flags] public enum RigidbodyConstraints { None=0, FreezeRotationX=1, FreezeRotationY=2, FreezeRotationZ=4, FreezeRotation=7 }
     public enum ForceMode { Force, Impulse }
+    public enum RigidbodyInterpolation { None, Interpolate, Extrapolate }
     public class Rigidbody : Component
     {
         public float mass; public bool isKinematic, useGravity; public Vector3 velocity, angularVelocity;
         public RigidbodyConstraints constraints; public int ForceCalls, ExplosionCalls;
+        public RigidbodyInterpolation interpolation;
         public Vector3 position { get => transform.position; set => transform.position = value; }
         public Quaternion rotation { get => transform.rotation; set => transform.rotation = value; }
         public void AddForce(Vector3 f, ForceMode mode = ForceMode.Force) { ForceCalls++; velocity += f; }

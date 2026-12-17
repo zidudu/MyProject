@@ -9,6 +9,8 @@ public class PlayerCtrl : MonoBehaviour
     private const float PlayerSlowMultiplier = 0.5f;
     private const string JumpClip = "Jump_Rifle";
     private const string ShootClip = "Fire_SniperRifle";
+    // 씬 로드·커서 잠금 직후 튀는 마우스 이동량을 버리는 프레임 수입니다.
+    private const int MouseWarmupFrames = 3;
 
     [SerializeField]
     private Transform tr;
@@ -51,6 +53,7 @@ public class PlayerCtrl : MonoBehaviour
     private bool isSliding;
     private bool reloadAnimationStarted;
     private bool isSlowMotion;
+    private int mouseWarmupFramesLeft = MouseWarmupFrames;
     private readonly HashSet<MonsterCtrl> slowedMonsters = new HashSet<MonsterCtrl>();
     private readonly Dictionary<AnimationState, float> originalAnimationSpeeds =
         new Dictionary<AnimationState, float>();
@@ -61,7 +64,12 @@ public class PlayerCtrl : MonoBehaviour
         anim = GetComponent<Animation>();
         rb = GetComponent<Rigidbody>();
         if (rb != null)
+        {
             rb.constraints |= RigidbodyConstraints.FreezeRotation;
+            // 이동을 FixedUpdate에서 처리하므로 카메라 떨림을 막기 위해 보간합니다.
+            if (rb.interpolation == RigidbodyInterpolation.None)
+                rb.interpolation = RigidbodyInterpolation.Interpolate;
+        }
 
         playerCollider = GetComponent<CapsuleCollider>();
         if (playerCollider != null)
@@ -128,9 +136,15 @@ public class PlayerCtrl : MonoBehaviour
 
         reloadAnimationStarted = false;
         bool isAiming = Input.GetKey(KeyCode.Tab);
-        h = isAiming ? 0f : Input.GetAxis("Horizontal");
-        v = isAiming ? 0f : Input.GetAxis("Vertical");
+        // Raw 입력으로 원본처럼 키를 누르는 즉시 최고 속도로 반응합니다.
+        h = isAiming ? 0f : Input.GetAxisRaw("Horizontal");
+        v = isAiming ? 0f : Input.GetAxisRaw("Vertical");
         r = Input.GetAxis("Mouse X");
+        if (mouseWarmupFramesLeft > 0)
+        {
+            mouseWarmupFramesLeft--;
+            r = 0f;
+        }
 
         groundContacts.RemoveWhere(IsUnavailableGround);
         bool isGrounded = groundContacts.Count > 0;
